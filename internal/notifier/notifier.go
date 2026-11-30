@@ -349,6 +349,12 @@ func (n *Notifier) handleStart(ctx context.Context, b *bot.Bot, update *models.U
 		return
 	}
 
+	select {
+	case <-ctx.Done():
+		return
+	case <-time.After(30 * time.Second):
+	}
+
 	date := time.Now().In(lesson.TZ)
 	weekday := date.Weekday()
 
