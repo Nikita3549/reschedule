@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"reschedule/internal/weekmsg"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -36,6 +38,29 @@ func (r *Repo) List(ctx context.Context) ([]User, error) {
 
 	if err := r.db.WithContext(ctx).Find(&users).Error; err != nil {
 		return nil, fmt.Errorf("list users: %w", err)
+	}
+
+	return users, nil
+}
+
+func (r *Repo) ListWithoutWeekMessage(ctx context.Context, weekID string) ([]User, error) {
+	messagesTable := weekmsg.Message{}.TableName()
+	usersTable := User{}.TableName()
+
+	subQuery := r.db.
+		WithContext(ctx).
+		Model(&weekmsg.Message{}).
+		Select("1").
+		Where(messagesTable+".user_id = "+usersTable+".id").
+		Where(messagesTable+".week_id = ?", weekID)
+
+	var users []User
+
+	err := r.db.WithContext(ctx).
+		Where("NOT EXISTS (?)", subQuery).
+		Find(&users).Error
+	if err != nil {
+		return nil, fmt.Errorf("list users without week message: %w", err)
 	}
 
 	return users, nil

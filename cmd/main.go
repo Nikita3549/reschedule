@@ -50,7 +50,7 @@ func main() {
 
 	parser := parser.New(cfg.ParserConfig)
 
-	sender := digest.New(lessonRepo, notifier, weekRepo)
+	sender := digest.New(lessonRepo, notifier, weekRepo, userRepo)
 	go sender.Run(ctx)
 
 	syncer := lesson.NewSyncer(lessonRepo, weekRepo, parser, notifier)

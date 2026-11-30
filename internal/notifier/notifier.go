@@ -355,24 +355,30 @@ func (n *Notifier) handleStart(ctx context.Context, b *bot.Bot, update *models.U
 	if weekday == time.Saturday || weekday == time.Sunday {
 		date = date.AddDate(0, 0, 2)
 	}
+
 	w, err := n.weekRepo.ByDate(ctx, date)
 	if err != nil {
 		log.Printf("get week by date: %v", err)
 		return
 	}
 
+	err = n.NotifyWeekStart(ctx, u, w)
+	if err != nil {
+		log.Printf("notify week start: %v", err)
+	}
+}
+
+func (n *Notifier) NotifyWeekStart(ctx context.Context, u user.User, w *week.Week) error {
 	lessons, err := n.lessonStorer.ListBetween(ctx, w.StartAt, w.End())
 	if err != nil {
-		log.Printf("list lessons for week %s: %v", w.ID, err)
-		return
+		return fmt.Errorf("list lessons for week %s: %w", w.ID, err)
 	}
 	msgID, err := n.sendWeek(ctx, u.ChatID, lessons)
 	if err != nil {
-		log.Printf("send start week message: %v", err)
-		return
+		return fmt.Errorf("send start week message: %w", err)
 	}
 	if msgID == 0 {
-		return
+		return nil
 	}
 
 	weekMsg := weekmsg.Message{
@@ -387,12 +393,13 @@ func (n *Notifier) handleStart(ctx context.Context, b *bot.Bot, update *models.U
 		weekMsg,
 	})
 	if err != nil {
-		log.Printf("save week msg: %v", err)
-		return
+		return fmt.Errorf("save week msg: %w", err)
 	}
 
 	err = n.pinWeekMessage(ctx, weekMsg)
 	if err != nil {
-		log.Printf("pin start week message: %v", err)
+		return fmt.Errorf("pin start week message: %w", err)
 	}
+
+	return nil
 }

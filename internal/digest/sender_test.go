@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reschedule/internal/lesson"
+	"reschedule/internal/user"
 	"reschedule/internal/week"
 )
 
@@ -26,7 +27,6 @@ type fakeNotifier struct {
 	ls           []lesson.Lesson
 	err          error
 	pinnedWeekID string
-	emptyWeeks   int
 }
 
 func (f *fakeNotifier) NotifyDaily(_ context.Context, ls []lesson.Lesson) error {
@@ -36,7 +36,6 @@ func (f *fakeNotifier) NotifyDaily(_ context.Context, ls []lesson.Lesson) error 
 }
 
 func (f *fakeNotifier) NotifyNoLessonsNextWeek(context.Context) error {
-	f.emptyWeeks++
 	return nil
 }
 
@@ -45,54 +44,24 @@ func (f *fakeNotifier) RotateWeekPins(_ context.Context, weekID string) error {
 	return nil
 }
 
-type weekLookup func(context.Context, time.Time) (*week.Week, error)
-
-func (f weekLookup) ByDate(ctx context.Context, date time.Time) (*week.Week, error) {
-	return f(ctx, date)
+func (f *fakeNotifier) NotifyWeekStart(context.Context, user.User, *week.Week) error {
+	return nil
 }
 
-func TestPinNextWeekLooksUpNextMondayDirectly(t *testing.T) {
-	now := time.Date(2026, 11, 28, 17, 0, 0, 0, time.UTC)
-	monday := time.Date(2026, 11, 30, 0, 0, 0, 0, lesson.TZ)
+func TestPinNextWeekRotatesPinsForProvidedWeek(t *testing.T) {
 	n := &fakeNotifier{}
-	weeks := weekLookup(func(_ context.Context, date time.Time) (*week.Week, error) {
-		if !date.Equal(monday) {
-			return nil, week.ErrNotFound
-		}
-		return &week.Week{ID: "next", StartAt: monday}, nil
-	})
-	s := New(nil, n, weeks)
-	s.now = func() time.Time { return now }
+	s := New(nil, n, nil, nil)
 
-	if err := s.pinNextWeek(t.Context()); err != nil {
+	if err := s.pinNextWeek(t.Context(), &week.Week{ID: "next"}); err != nil {
 		t.Fatal(err)
 	}
 	if n.pinnedWeekID != "next" {
 		t.Errorf("pinned week = %q, want next", n.pinnedWeekID)
 	}
-	if n.emptyWeeks != 0 {
-		t.Errorf("empty week notifications = %d, want 0", n.emptyWeeks)
-	}
-}
-
-func TestPinNextWeekNotifiesWhenScheduleIsMissing(t *testing.T) {
-	n := &fakeNotifier{}
-	weeks := weekLookup(func(context.Context, time.Time) (*week.Week, error) {
-		return nil, week.ErrNotFound
-	})
-	s := New(nil, n, weeks)
-	s.now = func() time.Time { return time.Date(2026, 11, 28, 20, 0, 0, 0, lesson.TZ) }
-
-	if err := s.pinNextWeek(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if n.emptyWeeks != 1 || n.pinnedWeekID != "" {
-		t.Errorf("empty week notifications = %d, pinned week = %q; want one notification and no pin", n.emptyWeeks, n.pinnedWeekID)
-	}
 }
 
 func newSender(l Lister, n Notifier, now time.Time) *Sender {
-	s := New(l, n, nil)
+	s := New(l, n, nil, nil)
 	s.now = func() time.Time { return now }
 	return s
 }
@@ -171,12 +140,12 @@ func TestSendRequestsNextDayFromCurrentTime(t *testing.T) {
 	l := &fakeLister{ls: ls}
 	n := &fakeNotifier{}
 	now := time.Date(2026, 11, 5, 20, 0, 0, 0, lesson.TZ)
-	s := New(l, n, nil)
+	s := New(l, n, nil, nil)
 	s.now = func() time.Time { return now }
 
 	for _, day := range []int{6, 7} {
-		if err := s.send(context.Background()); err != nil {
-			t.Fatalf("send() = %v", err)
+		if err := s.sendTomorrow(context.Background()); err != nil {
+			t.Fatalf("sendTomorrow() = %v", err)
 		}
 
 		from := time.Date(2026, 11, day, 0, 0, 0, 0, lesson.TZ)
@@ -216,8 +185,8 @@ func TestSendSkipsNotify(t *testing.T) {
 			n := &fakeNotifier{}
 			s := newSender(tt.lister, n, time.Date(2026, 11, 5, 20, 0, 0, 0, lesson.TZ))
 
-			if err := s.send(context.Background()); !errors.Is(err, tt.wantErr) {
-				t.Errorf("send() = %v, want %v", err, tt.wantErr)
+			if err := s.sendTomorrow(context.Background()); !errors.Is(err, tt.wantErr) {
+				t.Errorf("sendTomorrow() = %v, want %v", err, tt.wantErr)
 			}
 			if n.calls != 0 {
 				t.Errorf("NotifyDaily calls = %d, want 0", n.calls)
@@ -231,8 +200,8 @@ func TestSendReturnsNotifyError(t *testing.T) {
 	l := &fakeLister{ls: []lesson.Lesson{{ID: "a"}}}
 	s := newSender(l, &fakeNotifier{err: errBoom}, time.Date(2026, 11, 5, 20, 0, 0, 0, lesson.TZ))
 
-	if err := s.send(context.Background()); !errors.Is(err, errBoom) {
-		t.Errorf("send() = %v, want %v", err, errBoom)
+	if err := s.sendTomorrow(context.Background()); !errors.Is(err, errBoom) {
+		t.Errorf("sendTomorrow() = %v, want %v", err, errBoom)
 	}
 }
 
@@ -241,7 +210,7 @@ func TestRunStopsOnCancel(t *testing.T) {
 	cancel()
 
 	n := &fakeNotifier{}
-	s := New(&fakeLister{}, n, nil)
+	s := New(&fakeLister{}, n, nil, nil)
 
 	done := make(chan struct{})
 	go func() {
