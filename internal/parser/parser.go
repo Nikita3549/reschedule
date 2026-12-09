@@ -24,11 +24,12 @@ const lessonDuration = 80 * time.Minute
 var kinds = map[string]lesson.Kind{
 	"Лекция": lesson.KindLecture,
 	"Практическое занятие": lesson.KindPractice,
-	"Семинар":                 lesson.KindSeminar,
-	"Лабораторная работа":     lesson.KindLab,
-	"Контролируемая УСР (ДО)": lesson.KindSelfStudy,
-	"Зачет":   lesson.KindCredit,
-	"Экзамен": lesson.KindExam,
+	"Семинар":                  lesson.KindSeminar,
+	"Лабораторная работа":      lesson.KindLab,
+	"Контролируемая УСР (ДО)":  lesson.KindSelfStudy,
+	"Зачет":                    lesson.KindCredit,
+	"Экзамен":                  lesson.KindExam,
+	"Зачет дифференцированный": lesson.KindGradedCredit,
 }
 
 var addresses = map[string]lesson.Location{

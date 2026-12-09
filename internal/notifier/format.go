@@ -25,19 +25,25 @@ var months = [...]string{
 }
 
 var kindNames = map[lesson.Kind]string{
-	lesson.KindLecture:   "Лекция",
-	lesson.KindSeminar:   "Семинар",
-	lesson.KindPractice:  "Практика",
-	lesson.KindLab:       "Лабораторная",
-	lesson.KindSelfStudy: "УСР",
+	lesson.KindCredit:       "Зачет",
+	lesson.KindExam:         "Экзамен",
+	lesson.KindGradedCredit: "Зачет дифференцированный",
+	lesson.KindLecture:      "Лекция",
+	lesson.KindSeminar:      "Семинар",
+	lesson.KindPractice:     "Практика",
+	lesson.KindLab:          "Лабораторная",
+	lesson.KindSelfStudy:    "УСР",
 }
 
 var kindIcons = map[lesson.Kind]string{
-	lesson.KindLecture:   "📖",
-	lesson.KindSeminar:   "📝",
-	lesson.KindPractice:  "📝",
-	lesson.KindLab:       "💻",
-	lesson.KindSelfStudy: "💻",
+	lesson.KindCredit:       "✅",
+	lesson.KindExam:         "🎓",
+	lesson.KindGradedCredit: "✅",
+	lesson.KindLecture:      "📖",
+	lesson.KindSeminar:      "📝",
+	lesson.KindPractice:     "📝",
+	lesson.KindLab:          "💻",
+	lesson.KindSelfStudy:    "💻",
 }
 
 const daySeparator = "\n\n\\-\\-\\-\n\n"

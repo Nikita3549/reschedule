@@ -7,13 +7,14 @@ var TZ = time.FixedZone("Europe/Minsk", 3*60*60)
 type Kind string
 
 const (
-	KindLecture   Kind = "lecture"
-	KindSeminar   Kind = "seminar"
-	KindPractice  Kind = "practice"
-	KindLab       Kind = "lab"
-	KindSelfStudy Kind = "self_study"
-	KindCredit    Kind = "credit"
-	KindExam      Kind = "exam"
+	KindLecture      Kind = "lecture"
+	KindSeminar      Kind = "seminar"
+	KindPractice     Kind = "practice"
+	KindLab          Kind = "lab"
+	KindSelfStudy    Kind = "self_study"
+	KindCredit       Kind = "credit"
+	KindExam         Kind = "exam"
+	KindGradedCredit Kind = "graded_credit"
 )
 
 type Location string

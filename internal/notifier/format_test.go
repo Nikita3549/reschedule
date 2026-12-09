@@ -343,3 +343,17 @@ func TestTeacherIcon(t *testing.T) {
 		})
 	}
 }
+
+func TestFormatWeekAssessmentTypes(t *testing.T) {
+	for kind, want := range map[lesson.Kind]string{
+		lesson.KindCredit:       "— ✅ Зачет",
+		lesson.KindGradedCredit: "— ✅ Зачет дифференцированный",
+		lesson.KindExam:         "— 🎓 Экзамен",
+	} {
+		l := lessonAt(12, 8, 30, "Математика")
+		l.Kind = kind
+		if got := formatWeek([]lesson.Lesson{l}); !strings.Contains(got, "\n"+want+"\n") {
+			t.Errorf("formatWeek(%q) missing %q in %q", kind, want, got)
+		}
+	}
+}
