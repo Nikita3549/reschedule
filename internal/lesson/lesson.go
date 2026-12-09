@@ -12,6 +12,8 @@ const (
 	KindPractice  Kind = "practice"
 	KindLab       Kind = "lab"
 	KindSelfStudy Kind = "self_study"
+	KindCredit    Kind = "credit"
+	KindExam      Kind = "exam"
 )
 
 type Location string

@@ -27,6 +27,8 @@ var kinds = map[string]lesson.Kind{
 	"Семинар":                 lesson.KindSeminar,
 	"Лабораторная работа":     lesson.KindLab,
 	"Контролируемая УСР (ДО)": lesson.KindSelfStudy,
+	"Зачет":   lesson.KindCredit,
+	"Экзамен": lesson.KindExam,
 }
 
 var addresses = map[string]lesson.Location{
