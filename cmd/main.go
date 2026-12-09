@@ -46,11 +46,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("create notifier: %v", err)
 	}
-	parser := parser.New(cfg.ParserConfig)
-	if err := migrateWeekMessages(ctx, gormDB, parser, notifier); err != nil {
-		log.Printf("weekly message migration failed, will retry on next startup: %v", err)
-	}
 	go notifier.Run(ctx)
+
+	parser := parser.New(cfg.ParserConfig)
 
 	sender := digest.New(lessonRepo, notifier, weekRepo, userRepo)
 	go sender.Run(ctx)
